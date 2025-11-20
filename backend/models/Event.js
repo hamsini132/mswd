@@ -23,13 +23,16 @@ const eventSchema = new mongoose.Schema({
   },
   location: {
     type: String,
-    required: false
+    required: true
   },
   description: {
     type: String,
-    required: false
+    required: true
   },
-  attendees: [attendeeSchema]
+  attendees: [
+     {type: mongoose.Schema.Types.ObjectId,
+     ref: 'User'}
+   ]
 });
 
 const Event = mongoose.model('Event', eventSchema);

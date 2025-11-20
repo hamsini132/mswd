@@ -22,8 +22,35 @@ exports.getEventById = async (req, res) => {
   }
 };
 
+
+exports.editEvent = async (req, res) => {
+   const {eventId} = req.query
+  const { name, date,location,description } = req.body;
+
+   
+
+  try {
+    const event = await Event.findById(eventId);
+    if (!event) return res.status(404).json({ message: 'Event not found' });
+    event.name = name;
+    event.date = date;
+    event.location = location;
+    event.description = description;
+    await event.save();
+    res.status(200).json(event);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+
 exports.createEvent = async (req, res) => {
-  const { name, date } = req.body;
+  const { name, date, location, description } = req.body;
+
+     console.log("name",name,"date",date,"location",location,"description",description)
+     if(!name || !date || !location || !description){
+      return res.status(400).json({ error: 'All fields are required' });
+     }
   const eventDate = new Date(date);
   const now = new Date();
 
@@ -32,7 +59,9 @@ exports.createEvent = async (req, res) => {
   }
 
   try {
-    const event = new Event({ name, date });
+    const event = new Event({ name, date,location,description });
+
+       console.log("event",event)
     await event.save();
     res.status(201).json(event);
   } catch (err) {
@@ -40,55 +69,8 @@ exports.createEvent = async (req, res) => {
   }
 };
 
-exports.addAttendee = async (req, res) => {
-  const { name, email } = req.body;
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-  if (!emailRegex.test(email)) {
-    return res.status(400).json({ error: 'Invalid email format' });
-  }
 
-  try {
-    const event = await Event.findById(req.params.eventId);
-    if (!event) return res.status(404).json({ message: 'Event not found' });
-
-    event.attendees.push({ name, email });
-    await event.save();
-    res.status(200).json(event);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-};
-
-exports.sendReminder = async (req, res) => {
-  const event = await Event.findById(req.params.eventId);
-  if (!event) return res.status(404).json({ message: 'Event not found' });
-
-  const transporter = nodemailer.createTransport({
-    service: 'gmail',
-    auth: {
-      user: process.env.EMAIL_USER,
-      pass: process.env.EMAIL_PASS
-    }
-  });
-
-  try {
-    const sendMailPromises = event.attendees.map(attendee => {
-      const mailOptions = {
-        from: process.env.EMAIL_USER,
-        to: attendee.email,
-        subject: `Reminder for ${event.name}`,
-        text: `Hi ${attendee.name}, this is a reminder for the event: ${event.name}.`
-      };
-      return transporter.sendMail(mailOptions);
-    });
-
-    await Promise.all(sendMailPromises);
-    res.status(200).json({ message: 'Reminders sent' });
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-};
 
 exports.searchEvents = async (req, res) => {
   const { name, date } = req.query;
